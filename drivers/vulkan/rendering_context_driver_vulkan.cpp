@@ -583,6 +583,22 @@ VKAPI_ATTR VkBool32 VKAPI_CALL RenderingContextDriverVulkan::_debug_messenger_ca
 		return VK_FALSE;
 	}
 
+	// Suppress warning that Mesa Dozen's ICD cannot create an instance. These warnings look like this:
+	//   _debug_messenger_callback: GENERAL - Message Id Number: 0 | Message Id Name: Loader Message
+	//   terminator_CreateInstance: Received return code -9 from call to vkCreateInstance in ICD /usr/lib64/libvulkan_dzn.so.
+	//   Skipping this driver.
+	//   Objects - 1
+	//   Object[0] - VK_OBJECT_TYPE_INSTANCE, Handle 1072968672
+	if (p_message_severity == VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT &&
+			p_message_type == VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT &&
+			p_callback_data->pMessageIdName != nullptr &&
+			strcmp(p_callback_data->pMessageIdName, "Loader Message") == 0 &&
+			strstr(p_callback_data->pMessage, "terminator_CreateInstance: Received return code -9 from call to vkCreateInstance") != nullptr &&
+			strstr(p_callback_data->pMessage, "libvulkan_dzn.so") != nullptr &&
+			strstr(p_callback_data->pMessage, "Skipping this driver.") != nullptr) {
+		return VK_FALSE;
+	}
+
 	String type_string;
 	switch (p_message_type) {
 		case (VK_DEBUG_UTILS_MESSAGE_TYPE_GENERAL_BIT_EXT):
